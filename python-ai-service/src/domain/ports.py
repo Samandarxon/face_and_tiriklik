@@ -21,12 +21,16 @@ from .entities import BoundingBox, DetectedFace, LivenessResult
 class FaceDetector(Protocol):
     """Kadrdan yuz topib, uning vektorini beruvchi model."""
 
-    def detect(self, image: np.ndarray) -> Sequence[DetectedFace]:
+    def detect(self, image: np.ndarray, embed: bool = True) -> Sequence[DetectedFace]:
         """Kadrdagi barcha yuzlarni qaytaradi (ishonch chegarasidan o'tganlari).
 
         Yuz topilmasa bo'sh ketma-ketlik qaytaradi — bu xato emas, qaror
-        use-case qatlamida qabul qilinadi.
+        use-case qatlamida qabul qilinadi. `embed=False` — vektorsiz.
         """
+        ...
+
+    def embed(self, image: np.ndarray, face: DetectedFace) -> DetectedFace:
+        """Bitta (tanlangan) yuz uchun vektor hisoblaydi."""
         ...
 
     @property

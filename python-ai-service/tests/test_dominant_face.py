@@ -24,8 +24,11 @@ class FakeDetector:
     def __init__(self, faces):
         self.faces = faces
 
-    def detect(self, image):
+    def detect(self, image, embed=True):
         return self.faces
+
+    def embed(self, image, face):
+        return face
 
 
 class FakeQuality:

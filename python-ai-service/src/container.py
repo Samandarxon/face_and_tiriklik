@@ -7,6 +7,8 @@ OpenCV) tanlanadi. Use-case va domain qatlamlari ular haqida bilmaydi.
 from __future__ import annotations
 
 import logging
+import os
+from concurrent.futures import ThreadPoolExecutor
 from typing import Optional
 
 from .application.use_cases import CheckLiveness, EmbedFace, ExtractFace, ProbeLiveness, VerifyFrame
@@ -44,7 +46,19 @@ class Container:
             expected_dim=settings.embedding_dim,
             intra_op_threads=settings.ort_intra_op_threads,
             dense_landmarks=settings.dense_landmarks,
+            det_size_fast=settings.det_size_fast,
+            fast_min_face_ratio=settings.det_fast_min_face_ratio,
+            inter_op_threads=settings.ort_inter_op_threads,
+            graph_opt_level=settings.ort_graph_opt_level,
+            allow_spinning=settings.ort_allow_spinning,
         )
+        # Liveness || embedding uchun: har bir parallel inference'ga bitta
+        # qo'shimcha oqim (runner.MAX_CONCURRENT_INFERENCE bilan bir xil).
+        self._parallel: Optional[ThreadPoolExecutor] = None
+        if settings.pipeline_parallel:
+            self._parallel = ThreadPoolExecutor(
+                max_workers=max(1, int(os.getenv("MAX_CONCURRENT_INFERENCE", "4"))),
+                thread_name_prefix="embed")
 
         self._checker: Optional[MiniFASNetChecker] = None
         self._liveness_error: Optional[str] = None
@@ -77,7 +91,7 @@ class Container:
         )
 
         self.embed_face = EmbedFace(extract)
-        self.verify_frame = VerifyFrame(extract, liveness)
+        self.verify_frame = VerifyFrame(extract, liveness, self._parallel)
         # Kiosk/login: kamera oldida bir nechta odam bo'lsa ham kameraga ENG
         # YAQIN (kadrdagi eng katta) yuz olinadi (STREAM_DOMINANT_FACE_RATIO).
         # Ro'yxatga olish (embed_face) va 1:N verify_frame qat'iy qoladi.
@@ -86,7 +100,7 @@ class Container:
             quality=self._quality,
             dominant_ratio=self.settings.stream_dominant_face_ratio,
         )
-        self.verify_stream_frame = VerifyFrame(nearest, liveness)
+        self.verify_stream_frame = VerifyFrame(nearest, liveness, self._parallel)
         # Passiv anti-spoof (tashqi provayder oldidan, /liveness/check) — ham
         # eng yaqin yuz bo'yicha; bbox shu yuzniki (backend shu yuzni qirqib yuboradi).
         self.probe_liveness = ProbeLiveness(nearest, liveness)

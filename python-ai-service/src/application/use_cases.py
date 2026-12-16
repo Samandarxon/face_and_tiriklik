@@ -6,6 +6,7 @@ FastAPI, gRPC, torch, insightface — hech biri bu yerda import qilinmaydi.
 
 from __future__ import annotations
 
+from concurrent.futures import Executor
 from dataclasses import replace
 
 import logging
@@ -48,8 +49,10 @@ class ExtractFace:
         self._quality = quality
         self._dominant_ratio = dominant_ratio
 
-    def execute(self, image: np.ndarray, *, check_quality: bool = True) -> DetectedFace:
-        faces = self._detector.detect(image)
+    def execute(self, image: np.ndarray, *, check_quality: bool = True, embed: bool = True) -> DetectedFace:
+        # Vektor faqat tanlangan yuz uchun (keyin) — boshqa yuzlarga ArcFace
+        # ishlatilmaydi.
+        faces = self._detector.detect(image, embed=False)
 
         if not faces:
             raise NoFaceDetectedError("Rasmda yuz aniqlanmadi. Yuzingiz kameraga to'liq ko'rinsin.")
@@ -64,7 +67,10 @@ class ExtractFace:
             # O'lchangan qiymatlar yuzga biriktiriladi: yuqoridagi qatlam
             # o'z, qattiqroq darvozasini qo'yishi uchun ularni ko'rishi kerak.
             face = replace(face, quality=self._quality.inspect(image, face.bbox))
-        return face
+        return self.embed(image, face) if embed else face
+
+    def embed(self, image: np.ndarray, face: DetectedFace) -> DetectedFace:
+        return self._detector.embed(image, face)
 
     def _dominant(self, faces: List[DetectedFace]) -> Optional[DetectedFace]:
         if self._dominant_ratio <= 0:
@@ -139,19 +145,28 @@ class EmbedFace:
 class VerifyFrame:
     """VERIFY oqimi: STEP 1 liveness -> STEP 2 embedding.
 
-    Vektor detektsiya bosqichida allaqachon hisoblangan bo'ladi, lekin
-    liveness yiqilsa u CHAQIRUVCHIGA UMUMAN BERILMAYDI — shu tufayli Golang
-    vektor bazaga so'rov yubora olmaydi.
+    `executor` berilsa ikkalasi PARALLEL hisoblanadi: ular bir-biriga bog'liq
+    emas (liveness — MiniFASNet/torch, vektor — ArcFace/ORT), va ikkalasi
+    ham GIL'ni bo'shatadi. Qoida o'zgarmaydi: liveness yiqilsa vektor
+    CHAQIRUVCHIGA UMUMAN BERILMAYDI — shu tufayli Golang vektor bazaga
+    so'rov yubora olmaydi (fondagi hisob natijasi tashlab yuboriladi).
     """
 
-    def __init__(self, extract: ExtractFace, liveness: CheckLiveness) -> None:
+    def __init__(self, extract: ExtractFace, liveness: CheckLiveness,
+                 executor: Optional[Executor] = None) -> None:
         self._extract = extract
         self._liveness = liveness
+        self._executor = executor
 
     def execute(self, image: np.ndarray) -> FaceAnalysis:
-        face = self._extract.execute(image)
-        result = self._liveness.execute(image, face)  # STEP 1
-        return FaceAnalysis(face=face, liveness=result)  # STEP 2
+        face = self._extract.execute(image, embed=False)
+        if self._executor is None:
+            result = self._liveness.execute(image, face)  # STEP 1
+            return FaceAnalysis(face=self._extract.embed(image, face), liveness=result)  # STEP 2
+
+        pending = self._executor.submit(self._extract.embed, image, face)
+        result = self._liveness.execute(image, face)  # STEP 1 — soxta bo'lsa shu yerda chiqadi
+        return FaceAnalysis(face=pending.result(), liveness=result)  # STEP 2
 
 
 class ProbeLiveness:
@@ -162,6 +177,6 @@ class ProbeLiveness:
         self._liveness = liveness
 
     def execute(self, image: np.ndarray) -> FaceAnalysis:
-        face = self._extract.execute(image)
+        face = self._extract.execute(image, embed=False)
         result = self._liveness.execute(image, face)
         return FaceAnalysis(face=face, liveness=result)

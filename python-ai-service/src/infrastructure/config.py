@@ -60,6 +60,13 @@ class Settings:
     insightface_model: str = field(default_factory=lambda: _env_str("INSIGHTFACE_MODEL", "buffalo_l"))
     insightface_root: str = field(default_factory=lambda: _env_str("INSIGHTFACE_ROOT", "/root/.insightface"))
     det_size: int = field(default_factory=lambda: _env_int("DET_SIZE", 640))
+    # Adaptiv detektsiya: avval shu o'lchamda (0 — o'chiq). Natija faqat
+    # BITTA yuz bo'lsa va u kadr qisqa tomonining DET_FAST_MIN_FACE_RATIO
+    # ulushidan katta bo'lsa qabul qilinadi, aks holda DET_SIZE da qayta.
+    # Batafsil: insightface_adapter.InsightFaceDetector._boxes.
+    det_size_fast: int = field(default_factory=lambda: _env_int("DET_SIZE_FAST", 320))
+    det_fast_min_face_ratio: float = field(
+        default_factory=lambda: _env_float("DET_FAST_MIN_FACE_RATIO", 0.30))
     # Oqimda (va passiv anti-spoofda) bir nechta yuz bo'lsa, eng kattasi
     # keyingisidan shuncha baravar katta (maydon bo'yicha) bo'lgandagina olinadi.
     # 1.0 (standart) — doim kameraga eng yaqin yuz olinadi, kadrda nechta odam
@@ -83,6 +90,22 @@ class Settings:
     #   intra=16            p50=225 ms  p99=499 ms   16.3/s
     ort_intra_op_threads: int = field(
         default_factory=lambda: _env_int("ORT_INTRA_OP_THREADS", 0))
+    # Qolgan ORT sessiya sozlamalari (faqat CPU). inter_op 1 — CNN'da
+    # tugunlar parallelligi deyarli foyda bermaydi. Graf: disable|basic|extended|all.
+    ort_inter_op_threads: int = field(
+        default_factory=lambda: _env_int("ORT_INTER_OP_THREADS", 1))
+    ort_graph_opt_level: str = field(
+        default_factory=lambda: _env_str("ORT_GRAPH_OPT_LEVEL", "all").lower())
+    # true — bo'sh ORT oqimlari kutishda AYLANADI (busy-wait). Standart false:
+    # det va rec sessiyalarining 8 tadan oqimi + torch bir-birining yadrosini
+    # band qilardi. Shu mashinada (i9-14900KF, scripts/bench_pipeline.py)
+    # kiosk kadri verify p50 ~149 -> ~63 ms, p95 ~447 -> ~88 ms.
+    ort_allow_spinning: bool = field(
+        default_factory=lambda: _env_bool("ORT_ALLOW_SPINNING", False))
+    # VERIFY oqimida liveness va embedding PARALLEL hisoblanadi (bir-biriga
+    # bog'liq emas). Soxta kadrda vektor baribir qaytarilmaydi.
+    pipeline_parallel: bool = field(
+        default_factory=lambda: _env_bool("PIPELINE_PARALLEL", True))
     det_score_threshold: float = field(default_factory=lambda: _env_float("DET_SCORE_THRESHOLD", 0.60))
 
     # --- Sifat filtri (liveness aniqligini oshiradi) ---

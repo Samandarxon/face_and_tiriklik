@@ -66,7 +66,9 @@ class DetectedFace:
 
     bbox: BoundingBox
     det_score: float
-    embedding: np.ndarray  # 512 o'lchamli, L2-normalizatsiyalangan
+    # 512 o'lchamli, L2-normalizatsiyalangan. None — hali hisoblanmagan
+    # (detect(embed=False): liveness-probe'ga vektor kerak emas).
+    embedding: Optional[np.ndarray]
     # Aktiv liveness uchun. Eski oqimlar buni ishlatmaydi, shuning uchun
     # standart qiymat bilan — mavjud chaqiruvchilar o'zgarmaydi.
     pose: Optional[HeadPose] = None
@@ -79,10 +81,13 @@ class DetectedFace:
     embedding_norm: float = 0.0
     # Zich nuqtalar (N, 2) — faqat passiv-birinchi liveness yoqilganda.
     landmarks: Optional[np.ndarray] = None
+    # Detektor bergan 5 ta kalit nuqta — vektor keyinroq shu bo'yicha
+    # tekislanib hisoblanadi. Tashqariga chiqmaydi.
+    kps: Optional[np.ndarray] = None
 
     @property
     def embedding_dim(self) -> int:
-        return int(self.embedding.shape[0])
+        return 0 if self.embedding is None else int(self.embedding.shape[0])
 
 
 @dataclass(frozen=True)

@@ -77,6 +77,10 @@ services:
       INSIGHTFACE_MODEL: buffalo_l
       INSIGHTFACE_ROOT: /models/insightface
       DET_SIZE: ${DET_SIZE:-640}
+      # Adaptiv detektsiya: avval shu o'lchamda; bitta katta yuz bo'lsa
+      # (qisqa tomonning >= RATIO ulushi) shu natija, aks holda DET_SIZE. 0 = o'chiq.
+      DET_SIZE_FAST: ${DET_SIZE_FAST:-320}
+      DET_FAST_MIN_FACE_RATIO: ${DET_FAST_MIN_FACE_RATIO:-0.30}
       STREAM_DOMINANT_FACE_RATIO: ${STREAM_DOMINANT_FACE_RATIO:-1.0}
       DET_SCORE_THRESHOLD: ${DET_SCORE_THRESHOLD:-0.60}
 
@@ -97,6 +101,11 @@ services:
       # (yadrolar / MAX_CONCURRENT_INFERENCE). ORT standarti — barcha
       # yadro, bu esa parallel so'rovlarda o'tkazuvchanlikni tushiradi.
       ORT_INTRA_OP_THREADS: ${ORT_INTRA_OP_THREADS:-0}
+      ORT_INTER_OP_THREADS: ${ORT_INTER_OP_THREADS:-1}
+      ORT_GRAPH_OPT_LEVEL: ${ORT_GRAPH_OPT_LEVEL:-all}
+      ORT_ALLOW_SPINNING: ${ORT_ALLOW_SPINNING:-false}
+      # Verify oqimida liveness va embedding parallel.
+      PIPELINE_PARALLEL: ${PIPELINE_PARALLEL:-true}
     volumes:
       - insightface_models:/models/insightface
     networks: [face-net]

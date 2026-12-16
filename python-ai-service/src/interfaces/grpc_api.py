@@ -230,7 +230,10 @@ class FaceServicer(face_pb2_grpc.FaceServiceServicer):
 
         try:
             frame = await run_io(container.decoder.decode, request.image)
-            analysis = await run_inference(container.verify_stream_frame.execute, frame)
+            # Yengil rejimda vektor qaytarilmaydi — uni hisoblamaymiz ham
+            # (probe_liveness: o'sha eng-yaqin-yuz tanlovi + liveness).
+            use_case = container.verify_stream_frame if full else container.probe_liveness
+            analysis = await run_inference(use_case.execute, frame)
             face, liveness = analysis.face, analysis.liveness
         except AIServiceError as exc:
             response.ok = False

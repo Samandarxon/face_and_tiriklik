@@ -15,16 +15,28 @@ from src.infrastructure.device import DeviceSelection
 from src.infrastructure.insightface_adapter import InsightFaceDetector
 
 
-def _raw_face() -> SimpleNamespace:
-    vector = np.ones(512, dtype=np.float32)
-    return SimpleNamespace(
-        det_score=0.9,
-        bbox=np.array([10.0, 10.0, 200.0, 200.0]),
-        normed_embedding=vector / np.linalg.norm(vector),
-        embedding=vector,
-        kps=np.array([[60, 80], [140, 80], [100, 120], [70, 160], [130, 160]], dtype=float),
-        landmark_2d_106=np.arange(212, dtype=float).reshape(106, 2),
-    )
+class _Det:
+    def detect(self, image, input_size=None):
+        bboxes = np.array([[10.0, 10.0, 200.0, 200.0, 0.9]])
+        kpss = np.array([[[60, 80], [140, 80], [100, 120], [70, 160], [130, 160]]], dtype=float)
+        return bboxes, kpss
+
+
+class _Landmarks:
+    def get(self, image, face):
+        face["landmark_2d_106"] = np.arange(212, dtype=float).reshape(106, 2)
+
+
+class _Rec:
+    def get(self, image, face):
+        face.embedding = np.ones(512, dtype=np.float32)
+
+
+def _app(with_landmarks: bool = True) -> SimpleNamespace:
+    models = {"recognition": _Rec()}
+    if with_landmarks:
+        models["landmark_2d_106"] = _Landmarks()
+    return SimpleNamespace(det_model=_Det(), models=models)
 
 
 def _detector(dense: bool) -> InsightFaceDetector:
@@ -34,7 +46,7 @@ def _detector(dense: bool) -> InsightFaceDetector:
         device=DeviceSelection.__new__(DeviceSelection),
         expected_dim=512, dense_landmarks=dense,
     )
-    detector._app = SimpleNamespace(get=lambda image: [_raw_face()])
+    detector._app = _app()
     return detector
 
 
@@ -53,7 +65,5 @@ def test_landmarks_stay_hidden_when_disabled() -> None:
 
 def test_old_model_pack_without_landmarks_is_not_an_error() -> None:
     detector = _detector(True)
-    raw = _raw_face()
-    del raw.landmark_2d_106
-    detector._app = SimpleNamespace(get=lambda image: [raw])
+    detector._app = _app(with_landmarks=False)
     assert detector.detect(np.zeros((480, 640, 3), dtype=np.uint8))[0].landmarks is None
