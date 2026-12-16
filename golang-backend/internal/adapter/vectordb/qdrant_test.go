@@ -132,7 +132,7 @@ func TestIntegrationFullLifecycle(t *testing.T) {
 	}
 
 	// --- FindNearest: aynan o'sha vektor ~1.0 score berishi kerak ---
-	matches, err := repo.FindNearest(ctx, ali, 3)
+	matches, err := repo.FindNearest(ctx, ali, 3, nil)
 	if err != nil {
 		t.Fatalf("FindNearest: %v", err)
 	}
@@ -148,7 +148,7 @@ func TestIntegrationFullLifecycle(t *testing.T) {
 	}
 
 	// --- "O'sha odamning boshqa kadri" chegaradan o'tishi kerak ---
-	matches, err = repo.FindNearest(ctx, nudge(ali, 0.03, 42), 1)
+	matches, err = repo.FindNearest(ctx, nudge(ali, 0.03, 42), 1, nil)
 	if err != nil {
 		t.Fatalf("FindNearest(similar): %v", err)
 	}
@@ -229,7 +229,7 @@ func TestRejectsWrongDimension(t *testing.T) {
 	if _, err := repo.Save(context.Background(), domain.Person{ID: "x"}, make(domain.Embedding, 128)); err == nil {
 		t.Error("128 o'lchamli vektor rad etilishi kerak edi")
 	}
-	if _, err := repo.FindNearest(context.Background(), make(domain.Embedding, 256), 1); err == nil {
+	if _, err := repo.FindNearest(context.Background(), make(domain.Embedding, 256), 1, nil); err == nil {
 		t.Error("256 o'lchamli vektor rad etilishi kerak edi")
 	}
 }

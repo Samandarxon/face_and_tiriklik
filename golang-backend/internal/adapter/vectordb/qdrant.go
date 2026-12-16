@@ -272,7 +272,9 @@ func (r *QdrantRepository) save(
 	return pointID, nil
 }
 
-func (r *QdrantRepository) FindNearest(ctx context.Context, embedding domain.Embedding, limit int) ([]domain.Match, error) {
+func (r *QdrantRepository) FindNearest(
+	ctx context.Context, embedding domain.Embedding, limit int, within []string,
+) ([]domain.Match, error) {
 	if embedding.Dim() != r.vectorSize {
 		return nil, domain.NewError(domain.CodeInternal,
 			fmt.Sprintf("vektor o'lchami %d, kutilgan %d", embedding.Dim(), r.vectorSize))
@@ -286,6 +288,14 @@ func (r *QdrantRepository) FindNearest(ctx context.Context, embedding domain.Emb
 		"limit":        limit,
 		"with_payload": true,
 		"params":       map[string]any{"hnsw_ef": 128},
+	}
+	// Faqat berilgan shaxslar orasida — `person_id` keyword indeksi ishlatiladi.
+	if len(within) > 0 {
+		body["filter"] = map[string]any{
+			"must": []map[string]any{
+				{"key": "person_id", "match": map[string]any{"any": within}},
+			},
+		}
 	}
 
 	var resp struct {
@@ -425,6 +435,58 @@ func (r *QdrantRepository) Get(ctx context.Context, personID string) (*domain.Pe
 	}
 	person := resp.Result.Points[0].Payload.toDomain()
 	return &person, nil
+}
+
+// maxSamplesPerPerson — `Samples` bitta so'rovda o'qiydigan nuqtalar chegarasi.
+// Galereyada odatda 3-10 namuna bo'ladi; bu zaxira bilan.
+const maxSamplesPerPerson = 256
+
+// Samples — shaxsning barcha nuqtalari (asosiy + galereya), vektorsiz.
+func (r *QdrantRepository) Samples(ctx context.Context, personID string) ([]domain.Sample, error) {
+	body := map[string]any{
+		"limit":        maxSamplesPerPerson,
+		"with_payload": true,
+		"with_vector":  false,
+		"filter": map[string]any{
+			"must": []map[string]any{
+				{"key": "person_id", "match": map[string]any{"value": personID}},
+			},
+		},
+	}
+	var resp struct {
+		Result struct {
+			Points []struct {
+				ID      any     `json:"id"`
+				Payload payload `json:"payload"`
+			} `json:"points"`
+		} `json:"result"`
+	}
+	if _, err := r.do(ctx, http.MethodPost,
+		"/collections/"+r.collection+"/points/scroll", body, &resp); err != nil {
+		return nil, dbError("Namunalarni olib bo'lmadi.", err)
+	}
+	out := make([]domain.Sample, 0, len(resp.Result.Points))
+	for _, point := range resp.Result.Points {
+		p := point.Payload.toDomain()
+		out = append(out, domain.Sample{
+			ID:         fmt.Sprint(point.ID),
+			SourceFile: p.SourceFile,
+			DetScore:   p.DetScore,
+			CreatedAt:  p.CreatedAt,
+			Main:       point.Payload.Sample == "",
+		})
+	}
+	return out, nil
+}
+
+// DeletePoint — bitta nuqtani id bo'yicha o'chiradi.
+func (r *QdrantRepository) DeletePoint(ctx context.Context, pointID string) error {
+	body := map[string]any{"points": []string{pointID}}
+	if _, err := r.do(ctx, http.MethodPost,
+		"/collections/"+r.collection+"/points/delete?wait=true", body, nil); err != nil {
+		return dbError("Namunani o'chirib bo'lmadi.", err)
+	}
+	return nil
 }
 
 // Delete shaxsning BARCHA vektorlarini o'chiradi — asosiysini ham,

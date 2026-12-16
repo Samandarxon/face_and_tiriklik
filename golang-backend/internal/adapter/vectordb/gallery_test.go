@@ -285,3 +285,69 @@ func TestSaveLeavesSampleEmpty(t *testing.T) {
 		t.Fatalf("asosiy yozuvda sample = %v", s)
 	}
 }
+
+// person_ids berilsa qidiruv `person_id` keyword indeksi bo'yicha cheklanadi.
+func TestFindNearestWithinFiltersByPersonID(t *testing.T) {
+	c := newCapture(t, `{"result":[],"status":"ok"}`)
+
+	if _, err := repoFor(c).FindNearest(context.Background(),
+		domain.Embedding{1, 0, 0}, 5, []string{"A", "B"}); err != nil {
+		t.Fatalf("FindNearest: %v", err)
+	}
+	if got := filterValue(t, c.lastBody, "key"); got != "person_id" {
+		t.Fatalf("filtr kaliti = %v", got)
+	}
+	match, _ := filterValue(t, c.lastBody, "match").(map[string]any)
+	if any, _ := match["any"].([]any); len(any) != 2 {
+		t.Fatalf("match.any = %v", match)
+	}
+}
+
+// Bo'sh ro'yxat — avvalgidek butun baza (filtrsiz).
+func TestFindNearestWithoutWithinHasNoFilter(t *testing.T) {
+	c := newCapture(t, `{"result":[],"status":"ok"}`)
+
+	if _, err := repoFor(c).FindNearest(context.Background(),
+		domain.Embedding{1, 0, 0}, 5, nil); err != nil {
+		t.Fatalf("FindNearest: %v", err)
+	}
+	if _, ok := c.lastBody["filter"]; ok {
+		t.Fatalf("filtr qo'shildi: %v", c.lastBody)
+	}
+}
+
+func TestSamplesMarksMainAndKeepsPointID(t *testing.T) {
+	c := newCapture(t, `{"result":{"points":[`+
+		`{"id":"11111111-1111-5111-8111-111111111111","payload":{"person_id":"P","created_at":"2026-01-01T00:00:00Z","det_score":0.9,"source_file":"a.jpg"}},`+
+		`{"id":"22222222-2222-5222-8222-222222222222","payload":{"person_id":"P","sample":"live","created_at":"2026-02-01T00:00:00Z"}}`+
+		`]},"status":"ok"}`)
+
+	got, err := repoFor(c).Samples(context.Background(), "P")
+	if err != nil {
+		t.Fatalf("Samples: %v", err)
+	}
+	if len(got) != 2 || !got[0].Main || got[1].Main {
+		t.Fatalf("main belgisi noto'g'ri: %+v", got)
+	}
+	if got[0].ID != "11111111-1111-5111-8111-111111111111" || got[0].SourceFile != "a.jpg" {
+		t.Fatalf("maydonlar: %+v", got[0])
+	}
+	if got := filterValue(t, c.lastBody, "key"); got != "person_id" {
+		t.Fatalf("filtr kaliti = %v", got)
+	}
+}
+
+func TestDeletePointByID(t *testing.T) {
+	c := newCapture(t, `{"result":{},"status":"ok"}`)
+
+	if err := repoFor(c).DeletePoint(context.Background(), "p-1"); err != nil {
+		t.Fatalf("DeletePoint: %v", err)
+	}
+	points, _ := c.lastBody["points"].([]any)
+	if len(points) != 1 || points[0] != "p-1" {
+		t.Fatalf("points = %v", c.lastBody)
+	}
+	if _, ok := c.lastBody["filter"]; ok {
+		t.Fatal("bitta nuqta o'rniga filtr bo'yicha o'chirildi")
+	}
+}

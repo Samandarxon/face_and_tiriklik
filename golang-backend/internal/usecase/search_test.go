@@ -28,7 +28,7 @@ func TestSearchReturnsCandidatesBelowTheThreshold(t *testing.T) {
 	)
 	v := NewVerifier(&fakeAnalyzer{face: faceWith(0.9, 120)}, repo, 0.65, testLogger())
 
-	got, err := v.Search(context.Background(), []byte("kadr"), 10, false, "req")
+	got, err := v.Search(context.Background(), []byte("kadr"), 10, false, nil, "req")
 	if err != nil {
 		t.Fatalf("Search: %v", err)
 	}
@@ -48,7 +48,7 @@ func TestSearchWorksWithoutLiveness(t *testing.T) {
 	analyzer := &fakeAnalyzer{face: faceWith(0.9, 120)}
 	v := NewVerifier(analyzer, searchRepo(), 0.65, testLogger())
 
-	if _, err := v.Search(context.Background(), []byte("arxiv"), 5, false, "req"); err != nil {
+	if _, err := v.Search(context.Background(), []byte("arxiv"), 5, false, nil, "req"); err != nil {
 		t.Fatalf("Search: %v", err)
 	}
 	if analyzer.verifyCalls.Load() != 0 {
@@ -67,7 +67,7 @@ func TestSearchHonoursRequireLiveness(t *testing.T) {
 	}
 	v := NewVerifier(analyzer, searchRepo(), 0.65, testLogger())
 
-	if _, err := v.Search(context.Background(), []byte("kadr"), 5, true, "req"); err != nil {
+	if _, err := v.Search(context.Background(), []byte("kadr"), 5, true, nil, "req"); err != nil {
 		t.Fatalf("Search: %v", err)
 	}
 	if analyzer.verifyCalls.Load() != 1 {
@@ -82,7 +82,7 @@ func TestSearchClampsTheLimit(t *testing.T) {
 	}
 	v := NewVerifier(&fakeAnalyzer{face: faceWith(0.9, 120)}, searchRepo(many...), 0.65, testLogger())
 
-	got, err := v.Search(context.Background(), []byte("kadr"), 5, false, "req")
+	got, err := v.Search(context.Background(), []byte("kadr"), 5, false, nil, "req")
 	if err != nil {
 		t.Fatalf("Search: %v", err)
 	}
@@ -91,7 +91,7 @@ func TestSearchClampsTheLimit(t *testing.T) {
 	}
 
 	// 0 yoki manfiy — standart qiymat, bo'sh ro'yxat emas.
-	got, _ = v.Search(context.Background(), []byte("kadr"), 0, false, "req")
+	got, _ = v.Search(context.Background(), []byte("kadr"), 0, false, nil, "req")
 	if len(got.Candidates) == 0 {
 		t.Fatal("limit=0 bo'sh natija berdi")
 	}

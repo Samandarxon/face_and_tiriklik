@@ -79,7 +79,10 @@ type PersonRepository interface {
 
 	// FindNearest — cosine bo'yicha eng yaqin `limit` ta yozuv (chegarasiz).
 	// 1:N — "bu kim?" savoliga javob beradi.
-	FindNearest(ctx context.Context, embedding Embedding, limit int) ([]Match, error)
+	//
+	// `within` bo'sh bo'lmasa qidiruv faqat shu person_id'lar orasida
+	// bajariladi (payload filtri); bo'sh — butun baza.
+	FindNearest(ctx context.Context, embedding Embedding, limit int, within []string) ([]Match, error)
 
 	// ScoreAgainst — vektorni AYNAN BITTA yozuv bilan solishtiradi.
 	// 1:1 — "bu odam haqiqatan shu odammi?" savoliga javob beradi.
@@ -89,6 +92,11 @@ type PersonRepository interface {
 	ScoreAgainst(ctx context.Context, embedding Embedding, personID string) (match *Match, found bool, err error)
 
 	Get(ctx context.Context, personID string) (*Person, error)
+	// Samples — shaxsning barcha vektorlari (asosiy + galereya), vektorsiz.
+	Samples(ctx context.Context, personID string) ([]Sample, error)
+	// DeletePoint — bitta nuqtani id bo'yicha o'chiradi. Egasini va asosiy
+	// emasligini tekshirish chaqiruvchida.
+	DeletePoint(ctx context.Context, pointID string) error
 	Delete(ctx context.Context, personID string) error
 	List(ctx context.Context, limit int, offset string) (people []Person, next string, err error)
 	Count(ctx context.Context) (int64, error)

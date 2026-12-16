@@ -26,7 +26,7 @@ type oneMatchRepo struct {
 	calls int
 }
 
-func (r *oneMatchRepo) FindNearest(context.Context, domain.Embedding, int) ([]domain.Match, error) {
+func (r *oneMatchRepo) FindNearest(context.Context, domain.Embedding, int, []string) ([]domain.Match, error) {
 	r.calls++
 	return []domain.Match{{Person: domain.Person{ID: "12345678901234"}, Score: 0.9}}, nil
 }

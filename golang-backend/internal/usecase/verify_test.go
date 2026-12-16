@@ -28,7 +28,7 @@ func TestVerifyStopsAtSpoofAndNeverSearches(t *testing.T) {
 	repo := newFakeRepo()
 	verifier := NewVerifier(analyzer, repo, 0.65, testLogger())
 
-	result, err := verifier.Execute(context.Background(), []byte("frame"), "req-1")
+	result, err := verifier.Execute(context.Background(), []byte("frame"), nil, "req-1")
 
 	if result != nil {
 		t.Fatal("soxta kadrda natija qaytmasligi kerak")
@@ -86,7 +86,7 @@ func TestVerifyReturnsPersonAboveThreshold(t *testing.T) {
 	}
 
 	verifier := NewVerifier(analyzer, repo, 0.65, testLogger())
-	result, err := verifier.Execute(context.Background(), []byte("frame"), "req")
+	result, err := verifier.Execute(context.Background(), []byte("frame"), nil, "req")
 	if err != nil {
 		t.Fatalf("kutilmagan xato: %v", err)
 	}
@@ -115,7 +115,7 @@ func TestVerifyReturnsNotFoundBelowThreshold(t *testing.T) {
 	}
 
 	verifier := NewVerifier(analyzer, repo, 0.65, testLogger())
-	_, err := verifier.Execute(context.Background(), []byte("frame"), "req")
+	_, err := verifier.Execute(context.Background(), []byte("frame"), nil, "req")
 
 	if domain.CodeOf(err) != domain.CodePersonNotFound {
 		t.Fatalf("person_not_found kutilgan, olindi: %v", err)
@@ -140,7 +140,7 @@ func TestVerifyReturnsNotFoundOnEmptyDatabase(t *testing.T) {
 	}
 	verifier := NewVerifier(analyzer, newFakeRepo(), 0.65, testLogger())
 
-	if _, err := verifier.Execute(context.Background(), []byte("f"), "req"); domain.CodeOf(err) != domain.CodePersonNotFound {
+	if _, err := verifier.Execute(context.Background(), []byte("f"), nil, "req"); domain.CodeOf(err) != domain.CodePersonNotFound {
 		t.Fatalf("person_not_found kutilgan, olindi: %v", err)
 	}
 }
@@ -200,13 +200,13 @@ func TestVerifyRejectsAmbiguousMatch(t *testing.T) {
 
 	verifier := NewVerifier(analyzer, repo, 0.65, testLogger())
 	verifier.SetMargin(0.05)
-	if _, err := verifier.Execute(context.Background(), []byte("frame"), "req"); domain.CodeOf(err) != domain.CodePersonNotFound {
+	if _, err := verifier.Execute(context.Background(), []byte("frame"), nil, "req"); domain.CodeOf(err) != domain.CodePersonNotFound {
 		t.Fatalf("noaniq natija qabul qilindi: %v", err)
 	}
 
 	// Farq yetarli bo'lsa — odatdagidek topiladi.
 	repo.matches[1].Score = 0.60
-	result, err := verifier.Execute(context.Background(), []byte("frame"), "req")
+	result, err := verifier.Execute(context.Background(), []byte("frame"), nil, "req")
 	if err != nil || result.Person.ID != "emp-001" {
 		t.Fatalf("aniq natija rad etildi: %v %+v", err, result)
 	}
@@ -224,7 +224,7 @@ func TestVerifyMarginZeroKeepsThresholdOnly(t *testing.T) {
 	}
 
 	verifier := NewVerifier(analyzer, repo, 0.65, testLogger())
-	if _, err := verifier.Execute(context.Background(), []byte("frame"), "req"); err != nil {
+	if _, err := verifier.Execute(context.Background(), []byte("frame"), nil, "req"); err != nil {
 		t.Fatalf("margin o'chiq bo'lsa ham rad etildi: %v", err)
 	}
 }

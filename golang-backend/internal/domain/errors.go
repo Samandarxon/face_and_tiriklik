@@ -34,6 +34,8 @@ const (
 	CodeNotFound Code = "not_found"
 	// CodeConflict — bir xil nomli mijoz allaqachon bor (409).
 	CodeConflict Code = "already_exists"
+	// CodeMainSample — asosiy vektorni namuna sifatida o'chirishga urinish (409).
+	CodeMainSample Code = "main_sample"
 	// CodeStoreFailure — boshqaruv bazasi (Postgres) bilan aloqa uzildi (503).
 	CodeStoreFailure Code = "auth_store_error"
 )

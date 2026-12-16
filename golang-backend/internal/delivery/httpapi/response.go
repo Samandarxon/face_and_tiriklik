@@ -38,7 +38,8 @@ var statusByCode = map[domain.Code]int{
 	domain.CodeNotFound:        http.StatusNotFound,
 	// register `replace` siz mavjud yozuvga kelganda ham shu kod: mijoz 500
 	// ni qayta urinish signali deb oladi, 409 esa "yozuv bor" degani.
-	domain.CodeConflict: http.StatusConflict,
+	domain.CodeConflict:   http.StatusConflict,
+	domain.CodeMainSample: http.StatusConflict,
 }
 
 func httpStatus(code domain.Code) int {

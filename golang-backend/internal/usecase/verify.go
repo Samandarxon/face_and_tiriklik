@@ -63,7 +63,12 @@ func NewVerifier(
 // STEP 1 va 2 AI servis ichida ketma-ket bajariladi (bitta gRPC chaqiruvi):
 // soxta kadrda embedding umuman hisoblanmaydi, ya'ni og'ir model ishga
 // tushmaydi ham.
-func (v *Verifier) Execute(ctx context.Context, image []byte, requestID string) (*domain.VerificationResult, error) {
+//
+// `within` bo'sh bo'lmasa qidiruv faqat shu person_id'lar orasida (masalan
+// shu bo'linma hodimlari) — begona bilan adashish ehtimoli shuncha kamayadi.
+func (v *Verifier) Execute(
+	ctx context.Context, image []byte, within []string, requestID string,
+) (*domain.VerificationResult, error) {
 	// --- STEP 1 + STEP 2 ---
 	face, liveness, err := v.analyzer.VerifyFrame(ctx, image, requestID)
 	if err != nil {
@@ -74,7 +79,7 @@ func (v *Verifier) Execute(ctx context.Context, image []byte, requestID string) 
 	}
 
 	// --- STEP 3 ---
-	return v.match(ctx, face, liveness, requestID)
+	return v.match(ctx, face, liveness, within, requestID)
 }
 
 // MatchEmbedding — vektor allaqachon hisoblangan holat uchun (streaming oqimi).
@@ -95,16 +100,17 @@ func (v *Verifier) MatchEmbedding(
 			"Soxta yuz/rasm aniqlandi. Tirik inson kameraga qarashi shart!").
 			WithLiveness(liveness)
 	}
-	return v.match(ctx, face, liveness, requestID)
+	return v.match(ctx, face, liveness, nil, requestID)
 }
 
 func (v *Verifier) match(
 	ctx context.Context,
 	face *domain.Face,
 	liveness *domain.Liveness,
+	within []string,
 	requestID string,
 ) (*domain.VerificationResult, error) {
-	matches, err := v.repo.FindNearest(ctx, face.Embedding, searchCandidates)
+	matches, err := v.repo.FindNearest(ctx, face.Embedding, searchCandidates, within)
 	if err != nil {
 		return nil, err
 	}
@@ -180,7 +186,8 @@ type SearchResult struct {
 // ta'rifga ko'ra "tirik" emas. Majburiy liveness bu rejimni butunlay
 // yopib qo'yardi. Kameradan qidirilganda esa `requireLiveness` yoqiladi.
 func (v *Verifier) Search(
-	ctx context.Context, image []byte, limit int, requireLiveness bool, requestID string,
+	ctx context.Context, image []byte, limit int, requireLiveness bool,
+	within []string, requestID string,
 ) (*SearchResult, error) {
 	if limit <= 0 {
 		limit = 10
@@ -210,7 +217,7 @@ func (v *Verifier) Search(
 	if raw < searchCandidates {
 		raw = searchCandidates
 	}
-	matches, err := v.repo.FindNearest(ctx, face.Embedding, raw)
+	matches, err := v.repo.FindNearest(ctx, face.Embedding, raw, within)
 	if err != nil {
 		return nil, err
 	}

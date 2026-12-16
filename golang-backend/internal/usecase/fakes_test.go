@@ -78,6 +78,10 @@ type fakeRepo struct {
 	saveErr error
 	getErr  error
 
+	samples       map[string][]domain.Sample
+	deletedPoints []string
+	lastWithin    []string
+
 	// searchCalls — ENG MUHIM hisoblagich: soxta kadrda 0 bo'lishi shart.
 	searchCalls atomic.Int32
 	saveCalls   atomic.Int32
@@ -118,9 +122,19 @@ func (r *fakeRepo) SaveSample(
 	return "point-" + key, nil
 }
 
-func (r *fakeRepo) FindNearest(context.Context, domain.Embedding, int) ([]domain.Match, error) {
+func (r *fakeRepo) FindNearest(_ context.Context, _ domain.Embedding, _ int, within []string) ([]domain.Match, error) {
 	r.searchCalls.Add(1)
+	r.lastWithin = within
 	return r.matches, nil
+}
+
+func (r *fakeRepo) Samples(_ context.Context, personID string) ([]domain.Sample, error) {
+	return r.samples[personID], nil
+}
+
+func (r *fakeRepo) DeletePoint(_ context.Context, pointID string) error {
+	r.deletedPoints = append(r.deletedPoints, pointID)
+	return nil
 }
 
 // ScoreAgainst — 1:1. `matches` dagi ro'yxatdan aynan shu odamni qidiradi,

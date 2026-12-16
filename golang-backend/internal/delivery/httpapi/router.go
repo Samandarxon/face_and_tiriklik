@@ -90,6 +90,9 @@ func NewRouter(deps Deps) *gin.Engine {
 		guarded.GET("/persons", requireScope(domain.ScopeRead), deps.Person.List)
 		guarded.GET("/persons/:person_id", requireScope(domain.ScopeRead), deps.Person.Get)
 		guarded.DELETE("/persons/:person_id", requireScope(domain.ScopeDelete), deps.Person.Delete)
+		// Galereyadan bitta namuna; asosiy vektor 409.
+		guarded.DELETE("/persons/:person_id/samples/:sample_id",
+			requireScope(domain.ScopeDelete), deps.Person.DeleteSample)
 
 		// Boshqaruv: mijozlar, kalitlar, jurnal.
 		admin := guarded.Group("/admin", requireScope(domain.ScopeAdmin))

@@ -84,6 +84,18 @@ type Person struct {
 	SourceFile string    `json:"source_file,omitempty"`
 }
 
+// Sample — shaxsning bitta saqlangan vektori (Qdrant nuqtasi).
+//
+// Main — asosiy vektor (register yozgan), qolganlari galereya namunalari.
+// ID — nuqta idsi; namunani o'chirishda aynan shu yuboriladi.
+type Sample struct {
+	ID         string    `json:"id"`
+	SourceFile string    `json:"source_file,omitempty"`
+	DetScore   float64   `json:"det_score,omitempty"`
+	CreatedAt  time.Time `json:"created_at"`
+	Main       bool      `json:"main"`
+}
+
 // Match — vektor qidiruvi natijasi.
 type Match struct {
 	Person Person  `json:"person"`

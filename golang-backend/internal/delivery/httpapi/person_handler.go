@@ -220,7 +220,8 @@ func (h *PersonHandler) Register(c *gin.Context) {
 //	@Security		ApiKeyAuth
 //	@Accept			multipart/form-data
 //	@Produce		json
-//	@Param			image	formData	file	true	"Kamera kadri"
+//	@Param			image		formData	file	true	"Kamera kadri"
+//	@Param			person_ids	formData	[]string	false	"Faqat shu person_id'lar orasida qidirish (takroriy maydon yoki vergul bilan)"
 //	@Success		200		{object}	map[string]any
 //	@Failure		400		{object}	errorBody	"spoof_detected"
 //	@Failure		404		{object}	errorBody	"person_not_found"
@@ -240,11 +241,15 @@ func (h *PersonHandler) Search(c *gin.Context) {
 	if !ok {
 		return
 	}
+	within, ok := personIDsOf(c)
+	if !ok {
+		return
+	}
 	limit, _ := strconv.Atoi(c.DefaultPostForm("limit", "10"))
 	requireLiveness, _ := strconv.ParseBool(c.PostForm("require_liveness"))
 
 	result, err := h.verifier.Search(
-		c.Request.Context(), image, limit, requireLiveness, requestIDOf(c))
+		c.Request.Context(), image, limit, requireLiveness, within, requestIDOf(c))
 	if err != nil {
 		h.finish(ac, "search", "", 0, err)
 		respondError(c, err)
@@ -288,7 +293,12 @@ func (h *PersonHandler) Verify(c *gin.Context) {
 		return
 	}
 
-	result, err := h.verifier.Execute(c.Request.Context(), image, requestIDOf(c))
+	within, ok := personIDsOf(c)
+	if !ok {
+		return
+	}
+
+	result, err := h.verifier.Execute(c.Request.Context(), image, within, requestIDOf(c))
 	if err != nil {
 		h.finish(ac, "verify", "", 0, err)
 		respondError(c, err)
@@ -439,12 +449,48 @@ func (h *PersonHandler) Resolve(c *gin.Context) {
 //	@Failure	404			{object}	errorBody
 //	@Router		/persons/{person_id} [get]
 func (h *PersonHandler) Get(c *gin.Context) {
-	person, err := h.directory.Get(c.Request.Context(), strings.TrimSpace(c.Param("person_id")))
+	personID := strings.TrimSpace(c.Param("person_id"))
+	person, err := h.directory.Get(c.Request.Context(), personID)
 	if err != nil {
 		respondError(c, err)
 		return
 	}
-	respondOK(c, http.StatusOK, gin.H{"person": person})
+	samples, err := h.directory.Samples(c.Request.Context(), personID)
+	if err != nil {
+		respondError(c, err)
+		return
+	}
+	respondOK(c, http.StatusOK, gin.H{"person": person, "samples": samples})
+}
+
+// DeleteSample godoc
+//
+//	@Summary	Galereyadan bitta namunani o'chirish
+//	@Tags		persons
+//	@Security	ApiKeyAuth
+//	@Produce	json
+//	@Param		person_id	path		string	true	"person_id"
+//	@Param		sample_id	path		string	true	"namuna idsi (GET /persons/{person_id} → samples[].id)"
+//	@Success	200			{object}	map[string]any
+//	@Failure	404			{object}	errorBody	"not_found"
+//	@Failure	409			{object}	errorBody	"main_sample — asosiy vektor"
+//	@Router		/persons/{person_id}/samples/{sample_id} [delete]
+func (h *PersonHandler) DeleteSample(c *gin.Context) {
+	ac := auditContextOf(c)
+
+	personID := strings.TrimSpace(c.Param("person_id"))
+	sampleID := strings.TrimSpace(c.Param("sample_id"))
+	if err := h.directory.DeleteSample(c.Request.Context(), personID, sampleID); err != nil {
+		h.finish(ac, "sample.delete", personID, 0, err)
+		respondError(c, err)
+		return
+	}
+	h.finish(ac, "sample.delete", personID, 0, nil)
+	respondOK(c, http.StatusOK, gin.H{
+		"message":   "Namuna galereyadan o'chirildi.",
+		"person_id": personID,
+		"sample_id": sampleID,
+	})
 }
 
 // Delete godoc
@@ -489,6 +535,37 @@ func (h *PersonHandler) List(c *gin.Context) {
 }
 
 // ================================================================= yordamchi
+
+// maxPersonIDs — `person_ids` filtridagi eng ko'p qiymat (Qdrant filtri
+// so'rov tanasida ketadi; bir bo'linma hodimlari uchun yetarli).
+const maxPersonIDs = 5000
+
+// personIDsOf — ixtiyoriy `person_ids`: takroriy maydon (`person_ids` yoki
+// `person_ids[]`) yoki vergul bilan ajratilgan. Bo'sh — butun baza.
+func personIDsOf(c *gin.Context) ([]string, bool) {
+	raw := append(c.PostFormArray("person_ids"), c.PostFormArray("person_ids[]")...)
+	seen := make(map[string]struct{})
+	var ids []string
+	for _, item := range raw {
+		for _, id := range strings.Split(item, ",") {
+			id = strings.TrimSpace(id)
+			if id == "" {
+				continue
+			}
+			if _, dup := seen[id]; dup {
+				continue
+			}
+			seen[id] = struct{}{}
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) > maxPersonIDs {
+		respondErrorCode(c, domain.CodeInvalidInput,
+			fmt.Sprintf("`person_ids` juda ko'p (maksimum %d).", maxPersonIDs))
+		return nil, false
+	}
+	return ids, true
+}
 
 // readImage — multipart'dan rasmni o'qiydi va validatsiya qiladi.
 func (h *PersonHandler) readImage(c *gin.Context) (data []byte, filename string, ok bool) {
