@@ -400,3 +400,49 @@ Kutilgan natijaning eng muhim qatorlari:
 > bo'lganda) 320 yetarli aniqlik beradi.
 
 GPU rejimi: `DEVICE=cuda` + `requirements-gpu.txt`.
+
+### 6.1 CPU sozlamalari (2026-12)
+
+| O'zgaruvchi | Standart | Nima qiladi |
+|---|---|---|
+| `DET_SIZE_FAST` | `320` | Adaptiv detektsiya: avval shu o'lchamda. Natija faqat **aynan bitta** yuz va u kadr qisqa tomonining `DET_FAST_MIN_FACE_RATIO` ulushidan katta bo'lsa qabul qilinadi, aks holda `DET_SIZE` (640) da qayta. `0` — o'chiq. |
+| `DET_FAST_MIN_FACE_RATIO` | `0.30` | Yuqoridagi "katta yuz" chegarasi. |
+| `ORT_ALLOW_SPINNING` | `false` | `true` — bo'sh ORT oqimlari kutishda aylanadi. det/rec sessiyalari va torch bir-birining yadrosini band qilgani uchun o'chirilgan. |
+| `ORT_INTER_OP_THREADS` | `1` | Tugunlar parallelligi (CNN'da foydasiz). |
+| `ORT_GRAPH_OPT_LEVEL` | `all` | `disable\|basic\|extended\|all`. mem pattern + CPU arena doim yoqiq. |
+| `PIPELINE_PARALLEL` | `true` | Verify'da liveness va embedding parallel. Soxta kadrda vektor baribir qaytmaydi. |
+
+Bundan tashqari: ArcFace endi faqat **tanlangan** yuz uchun ishlaydi (ilgari
+kadrdagi har bir yuz uchun), `/liveness/check` va oqimning yengil rejimi
+vektorni umuman hisoblamaydi.
+
+**Nima yo'qolishi mumkin:** katta yuz yonidagi juda mayda begona yuz
+(320 da ~16 px dan kichik, ya'ni 1280 kenglikdagi kadrda < ~64 px). Qat'iy
+yo'llarda (`register`, 1:N `verify`) ilgari bu `multiple_faces` berardi.
+Bunga yo'l qo'yib bo'lmasa — `DET_SIZE_FAST=0`. 320 detektsiyasi bergan kalit
+nuqtalardan olingan vektor 640 dagisiga cosine 0.991 (kiosk kadri, 0.65 chegara
+oldida ahamiyatsiz farq).
+
+O'lchov (i9-14900KF, 32 oqim, `python-ai-service/scripts/bench_pipeline.py`,
+60 iteratsiya, p50/p95 ms, oldin → keyin):
+
+| Kadr | verify_frame | probe_liveness | embed_face |
+|---|---|---|---|
+| kiosk, yaqin (1280×720) | 127/156 → 67/88 | 156/233 → 19/21 | 114/138 → 41/60 |
+| kiosk, uzoq (640 ga qaytadi) | 153/265 → 98/115 | 136/197 → 55/62 | 117/125 → 77/101 |
+| 6 kishilik guruh | 289/392 → 45/49 (rad) | 316/416 → 55/71 | 292/443 → 44/48 (rad) |
+
+Parallel liveness||embedding alohida deyarli hech narsa bermadi (liveness
+~5.5 ms, shovqin ichida). Asosiy yutuq — spinning'ni o'chirish, ortiqcha
+ArcFace chaqiruvlari va kichik detektsiya.
+
+## 7. API qo'shimchalari (2026-12, orqaga mos)
+
+- `GET /api/v1/persons/{id}` → qo'shimcha `samples: [{id, source_file, det_score, created_at, main}]`
+  (`main: true` — asosiy vektor, qolganlari galereya; avval asosiysi).
+- `DELETE /api/v1/persons/{id}/samples/{sample_id}` (`face:delete`) — bitta
+  galereya namunasini o'chiradi. Asosiy vektor → `409 main_sample`; boshqa
+  shaxsning yoki yo'q namuna → `404 not_found`.
+- `POST /persons/verify` va `POST /persons/search` — ixtiyoriy `person_ids`
+  (takroriy maydon, `person_ids[]` yoki vergul bilan; ≤ 5000). Bo'sh bo'lmasa
+  qidiruv faqat shular orasida (Qdrant `match.any`, `person_id` indeksi).
