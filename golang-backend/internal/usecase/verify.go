@@ -204,7 +204,8 @@ func (v *Verifier) Search(
 	if requireLiveness {
 		face, liveness, err = v.analyzer.VerifyFrame(ctx, image, requestID)
 	} else {
-		face, err = v.analyzer.Embed(ctx, image, requestID)
+		// Past sifat rad etilmaydi: natija qaror emas, nomzodlar ro'yxati.
+		face, err = v.analyzer.EmbedLowQuality(ctx, image, requestID)
 	}
 	if err != nil {
 		return nil, err

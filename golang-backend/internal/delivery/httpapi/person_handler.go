@@ -281,7 +281,9 @@ func (h *PersonHandler) Search(c *gin.Context) {
 		// Ma'lumot uchun: qaysi chegara QO'LLANMAGANINI bilish uchun.
 		"threshold": result.Threshold,
 		"det_score": result.Face.DetScore,
-		"note":      "Bu nomzodlar ro'yxati, qaror emas. Yakuniy tasdiqni odam beradi.",
+		// Rasm kichik yoki xira: ballar odatdagidan ishonchsizroq.
+		"low_quality": result.Face.LowQuality,
+		"note":        "Bu nomzodlar ro'yxati, qaror emas. Yakuniy tasdiqni odam beradi.",
 	})
 }
 

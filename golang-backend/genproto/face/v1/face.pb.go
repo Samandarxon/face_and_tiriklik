@@ -461,7 +461,10 @@ type FaceInfo struct {
 	// Faqat oqimning FULL rejimida va LIVENESS_PASSIVE_FIRST yoqilganda
 	// to'ldiriladi — passiv tekshiruv ular orqali tekis yuzani (surat) ajratadi.
 	// Bo'sh bo'lsa passiv tekshiruv dalil yig'a olmaydi va challenge'ga o'tadi.
-	Landmarks     []float32 `protobuf:"fixed32,4,rep,packed,name=landmarks,proto3" json:"landmarks,omitempty"`
+	Landmarks []float32 `protobuf:"fixed32,4,rep,packed,name=landmarks,proto3" json:"landmarks,omitempty"`
+	// Yuz sifat chegarasidan past (kichik yoki xira), lekin so'rov
+	// `allow_low_quality` bilan kelgani uchun rad etilmadi.
+	LowQuality    bool `protobuf:"varint,5,opt,name=low_quality,json=lowQuality,proto3" json:"low_quality,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -524,12 +527,22 @@ func (x *FaceInfo) GetLandmarks() []float32 {
 	return nil
 }
 
+func (x *FaceInfo) GetLowQuality() bool {
+	if x != nil {
+		return x.LowQuality
+	}
+	return false
+}
+
 type ImageRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Image         []byte                 `protobuf:"bytes,1,opt,name=image,proto3" json:"image,omitempty"`                          // JPEG / PNG / WEBP baytlari
-	RequestId     string                 `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"` // kuzatuv uchun (loglarda ko'rinadi)
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Image     []byte                 `protobuf:"bytes,1,opt,name=image,proto3" json:"image,omitempty"`                          // JPEG / PNG / WEBP baytlari
+	RequestId string                 `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"` // kuzatuv uchun (loglarda ko'rinadi)
+	// Faqat Embed: past sifat rad etilmaydi, `FaceInfo.low_quality` belgilanadi.
+	// Qidiruv uchun; ro'yxatga olish va verify buni hech qachon yubormaydi.
+	AllowLowQuality bool `protobuf:"varint,3,opt,name=allow_low_quality,json=allowLowQuality,proto3" json:"allow_low_quality,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *ImageRequest) Reset() {
@@ -574,6 +587,13 @@ func (x *ImageRequest) GetRequestId() string {
 		return x.RequestId
 	}
 	return ""
+}
+
+func (x *ImageRequest) GetAllowLowQuality() bool {
+	if x != nil {
+		return x.AllowLowQuality
+	}
+	return false
 }
 
 type EmbedResponse struct {
@@ -1111,16 +1131,19 @@ const file_face_v1_face_proto_rawDesc = "" +
 	"\x03yaw\x18\x01 \x01(\x02R\x03yaw\x12\x14\n" +
 	"\x05pitch\x18\x02 \x01(\x02R\x05pitch\x12\x12\n" +
 	"\x04roll\x18\x03 \x01(\x02R\x04roll\x12\x1c\n" +
-	"\tavailable\x18\x04 \x01(\bR\tavailable\"\x96\x01\n" +
+	"\tavailable\x18\x04 \x01(\bR\tavailable\"\xb7\x01\n" +
 	"\bFaceInfo\x12(\n" +
 	"\x04bbox\x18\x01 \x01(\v2\x14.face.v1.BoundingBoxR\x04bbox\x12\x1b\n" +
 	"\tdet_score\x18\x02 \x01(\x02R\bdetScore\x12%\n" +
 	"\x04pose\x18\x03 \x01(\v2\x11.face.v1.HeadPoseR\x04pose\x12\x1c\n" +
-	"\tlandmarks\x18\x04 \x03(\x02R\tlandmarks\"C\n" +
+	"\tlandmarks\x18\x04 \x03(\x02R\tlandmarks\x12\x1f\n" +
+	"\vlow_quality\x18\x05 \x01(\bR\n" +
+	"lowQuality\"o\n" +
 	"\fImageRequest\x12\x14\n" +
 	"\x05image\x18\x01 \x01(\fR\x05image\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\x02 \x01(\tR\trequestId\"y\n" +
+	"request_id\x18\x02 \x01(\tR\trequestId\x12*\n" +
+	"\x11allow_low_quality\x18\x03 \x01(\bR\x0fallowLowQuality\"y\n" +
 	"\rEmbedResponse\x12\x1c\n" +
 	"\tembedding\x18\x01 \x03(\x02R\tembedding\x12#\n" +
 	"\rembedding_dim\x18\x02 \x01(\x05R\fembeddingDim\x12%\n" +

@@ -76,6 +76,8 @@ class DetectedFace:
     # emas, FAKT: past pol shu yerda tekshirilgan, qattiqroq talabni esa
     # chaqiruvchi qatlam shu qiymatlar asosida qo'yadi.
     quality: Optional["FaceQuality"] = None
+    # Sifat chegarasidan past, lekin chaqiruvchi ruxsat bergan (faqat qidiruv).
+    low_quality: bool = False
     # Normallashtirilmagan vektor uzunligi — MagFace uslubidagi sifat
     # signali. 0 = o'lchanmagan.
     embedding_norm: float = 0.0

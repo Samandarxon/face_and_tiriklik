@@ -120,10 +120,18 @@ var _ domain.FaceAnalyzer = (*Client)(nil)
 // ------------------------------------------------------------ unary metodlar
 
 func (c *Client) Embed(ctx context.Context, image []byte, requestID string) (*domain.Face, error) {
+	return c.embed(ctx, &facev1.ImageRequest{Image: image, RequestId: requestID})
+}
+
+func (c *Client) EmbedLowQuality(ctx context.Context, image []byte, requestID string) (*domain.Face, error) {
+	return c.embed(ctx, &facev1.ImageRequest{Image: image, RequestId: requestID, AllowLowQuality: true})
+}
+
+func (c *Client) embed(ctx context.Context, req *facev1.ImageRequest) (*domain.Face, error) {
 	ctx, cancel := c.withTimeout(ctx)
 	defer cancel()
 
-	resp, err := c.rpc.Embed(ctx, &facev1.ImageRequest{Image: image, RequestId: requestID})
+	resp, err := c.rpc.Embed(ctx, req)
 	if err != nil {
 		return nil, translateError(err)
 	}
@@ -252,6 +260,7 @@ func faceFromProto(info *facev1.FaceInfo, embedding []float32) *domain.Face {
 	face := &domain.Face{}
 	if info != nil {
 		face.DetScore = float64(info.GetDetScore())
+		face.LowQuality = info.GetLowQuality()
 		// Bosh burilishi — aktiv liveness uchun. Eski AI servis versiyasi bu
 		// maydonni yubormaydi; u holda Pose nil qoladi va aktiv tekshiruv
 		// "ma'lumot yo'q" deb hisoblab, kadrni o'tkazmaydi.

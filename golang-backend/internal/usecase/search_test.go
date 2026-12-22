@@ -54,8 +54,9 @@ func TestSearchWorksWithoutLiveness(t *testing.T) {
 	if analyzer.verifyCalls.Load() != 0 {
 		t.Fatal("liveness so'ralmagan bo'lsa ham chaqirildi")
 	}
-	if analyzer.embedCalls.Load() != 1 {
-		t.Fatal("embedding hisoblanmadi")
+	// Qattiq Embed emas: arxiv rasmi ko'pincha kichik yoki xira.
+	if analyzer.looseCalls.Load() != 1 || analyzer.embedCalls.Load() != 0 {
+		t.Fatal("qidiruv past sifatga ruxsat beradigan yo'ldan o'tmadi")
 	}
 }
 

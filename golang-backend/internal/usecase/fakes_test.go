@@ -38,6 +38,7 @@ type fakeAnalyzer struct {
 	err      error
 
 	embedCalls  atomic.Int32
+	looseCalls  atomic.Int32
 	verifyCalls atomic.Int32
 }
 
@@ -45,6 +46,14 @@ var _ domain.FaceAnalyzer = (*fakeAnalyzer)(nil)
 
 func (f *fakeAnalyzer) Embed(context.Context, []byte, string) (*domain.Face, error) {
 	f.embedCalls.Add(1)
+	if f.err != nil {
+		return nil, f.err
+	}
+	return f.face, nil
+}
+
+func (f *fakeAnalyzer) EmbedLowQuality(context.Context, []byte, string) (*domain.Face, error) {
+	f.looseCalls.Add(1)
 	if f.err != nil {
 		return nil, f.err
 	}

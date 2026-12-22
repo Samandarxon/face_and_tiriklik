@@ -14,6 +14,10 @@ type FaceAnalyzer interface {
 	// Embed — REGISTER oqimi: liveness'siz, faqat vektor.
 	Embed(ctx context.Context, image []byte, requestID string) (*Face, error)
 
+	// EmbedLowQuality — Embed kabi, lekin kichik/xira yuzni rad etmaydi, uni
+	// Face.LowQuality bilan belgilaydi. Faqat odam ko'rib chiqadigan qidiruvga.
+	EmbedLowQuality(ctx context.Context, image []byte, requestID string) (*Face, error)
+
 	// VerifyFrame — VERIFY oqimi: avval liveness, keyin vektor.
 	// Kadr soxta bo'lsa `CodeSpoofDetected` xatosi qaytadi va vektor
 	// UMUMAN hisoblanmaydi.

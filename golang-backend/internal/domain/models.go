@@ -51,6 +51,8 @@ type Face struct {
 	// Landmarks — zich nuqtalar. Faqat passiv-birinchi liveness uchun; tashqariga
 	// chiqmaydi (javob hajmi va hujumchi uchun foydali geometriya).
 	Landmarks []Point `json:"-"`
+	// LowQuality — kichik yoki xira yuz; faqat EmbedLowQuality qaytaradi.
+	LowQuality bool `json:"-"`
 }
 
 // Point — kadrdagi nuqta (piksel).

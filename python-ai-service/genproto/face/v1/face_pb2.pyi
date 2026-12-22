@@ -101,24 +101,28 @@ class HeadPose(_message.Message):
     def __init__(self, yaw: _Optional[float] = ..., pitch: _Optional[float] = ..., roll: _Optional[float] = ..., available: bool = ...) -> None: ...
 
 class FaceInfo(_message.Message):
-    __slots__ = ("bbox", "det_score", "pose", "landmarks")
+    __slots__ = ("bbox", "det_score", "pose", "landmarks", "low_quality")
     BBOX_FIELD_NUMBER: _ClassVar[int]
     DET_SCORE_FIELD_NUMBER: _ClassVar[int]
     POSE_FIELD_NUMBER: _ClassVar[int]
     LANDMARKS_FIELD_NUMBER: _ClassVar[int]
+    LOW_QUALITY_FIELD_NUMBER: _ClassVar[int]
     bbox: BoundingBox
     det_score: float
     pose: HeadPose
     landmarks: _containers.RepeatedScalarFieldContainer[float]
-    def __init__(self, bbox: _Optional[_Union[BoundingBox, _Mapping]] = ..., det_score: _Optional[float] = ..., pose: _Optional[_Union[HeadPose, _Mapping]] = ..., landmarks: _Optional[_Iterable[float]] = ...) -> None: ...
+    low_quality: bool
+    def __init__(self, bbox: _Optional[_Union[BoundingBox, _Mapping]] = ..., det_score: _Optional[float] = ..., pose: _Optional[_Union[HeadPose, _Mapping]] = ..., landmarks: _Optional[_Iterable[float]] = ..., low_quality: bool = ...) -> None: ...
 
 class ImageRequest(_message.Message):
-    __slots__ = ("image", "request_id")
+    __slots__ = ("image", "request_id", "allow_low_quality")
     IMAGE_FIELD_NUMBER: _ClassVar[int]
     REQUEST_ID_FIELD_NUMBER: _ClassVar[int]
+    ALLOW_LOW_QUALITY_FIELD_NUMBER: _ClassVar[int]
     image: bytes
     request_id: str
-    def __init__(self, image: _Optional[bytes] = ..., request_id: _Optional[str] = ...) -> None: ...
+    allow_low_quality: bool
+    def __init__(self, image: _Optional[bytes] = ..., request_id: _Optional[str] = ..., allow_low_quality: bool = ...) -> None: ...
 
 class EmbedResponse(_message.Message):
     __slots__ = ("embedding", "embedding_dim", "face")

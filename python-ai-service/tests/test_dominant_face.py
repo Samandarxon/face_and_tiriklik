@@ -11,7 +11,7 @@ import pytest
 
 from src.application.use_cases import ExtractFace
 from src.domain.entities import BoundingBox, DetectedFace
-from src.domain.errors import MultipleFacesError, NoFaceDetectedError
+from src.domain.errors import LowQualityFaceError, MultipleFacesError, NoFaceDetectedError
 
 
 def face(side: int, x: int = 0) -> DetectedFace:
@@ -98,3 +98,15 @@ def test_nisbat_bir_kamera_oldida_10_kishi_eng_yaqini_olinadi():
     extractor, quality = extract(list(reversed(crowd)), ratio=1.0)
     assert extractor.execute(IMAGE).bbox == nearest.bbox
     assert quality.seen == [nearest.bbox]
+
+
+class RejectingQuality:
+    def inspect(self, image, bbox):
+        raise LowQualityFaceError("Yuz juda kichik.")
+
+
+def test_low_quality_is_rejected_unless_search_allows_it():
+    ex = ExtractFace(FakeDetector([face(40)]), RejectingQuality())
+    with pytest.raises(LowQualityFaceError):
+        ex.execute(np.zeros((50, 50, 3), np.uint8))
+    assert ex.execute(np.zeros((50, 50, 3), np.uint8), allow_low_quality=True).low_quality is True

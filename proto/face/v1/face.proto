@@ -87,6 +87,9 @@ message FaceInfo {
   // to'ldiriladi — passiv tekshiruv ular orqali tekis yuzani (surat) ajratadi.
   // Bo'sh bo'lsa passiv tekshiruv dalil yig'a olmaydi va challenge'ga o'tadi.
   repeated float landmarks = 4;
+  // Yuz sifat chegarasidan past (kichik yoki xira), lekin so'rov
+  // `allow_low_quality` bilan kelgani uchun rad etilmadi.
+  bool low_quality = 5;
 }
 
 // ================================================================== so'rovlar
@@ -94,6 +97,9 @@ message FaceInfo {
 message ImageRequest {
   bytes image = 1;        // JPEG / PNG / WEBP baytlari
   string request_id = 2;  // kuzatuv uchun (loglarda ko'rinadi)
+  // Faqat Embed: past sifat rad etilmaydi, `FaceInfo.low_quality` belgilanadi.
+  // Qidiruv uchun; ro'yxatga olish va verify buni hech qachon yubormaydi.
+  bool allow_low_quality = 3;
 }
 
 message EmbedResponse {

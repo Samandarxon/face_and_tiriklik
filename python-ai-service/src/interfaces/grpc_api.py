@@ -84,6 +84,7 @@ def _face_proto(face: DetectedFace) -> face_pb2.FaceInfo:
     info = face_pb2.FaceInfo(
         bbox=face_pb2.BoundingBox(x1=x1, y1=y1, x2=x2, y2=y2),
         det_score=face.det_score,
+        low_quality=face.low_quality,
     )
     # Bosh burilishi aktiv liveness uchun. Yo'q bo'lsa available=False bilan
     # yuboriladi — maydonni butunlay tashlab ketish "0 gradus" degan
@@ -132,7 +133,7 @@ class FaceServicer(face_pb2_grpc.FaceServiceServicer):
         request_id = request.request_id or uuid.uuid4().hex[:12]
         try:
             frame = await run_io(container.decoder.decode, request.image)
-            face = await run_inference(container.embed_face.execute, frame)
+            face = await run_inference(container.embed_face.execute, frame, request.allow_low_quality)
         except AIServiceError as exc:
             logger.info("[%s] Embed -> %s: %s", request_id, exc.code, exc.message)
             await _abort(context, exc)

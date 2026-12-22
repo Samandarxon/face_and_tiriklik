@@ -17,6 +17,7 @@ import numpy as np
 from ..domain.entities import DetectedFace, FaceAnalysis, LivenessResult
 from ..domain.errors import (
     LivenessUnavailableError,
+    LowQualityFaceError,
     MultipleFacesError,
     NoFaceDetectedError,
     SpoofDetectedError,
@@ -49,7 +50,7 @@ class ExtractFace:
         self._quality = quality
         self._dominant_ratio = dominant_ratio
 
-    def execute(self, image: np.ndarray, *, check_quality: bool = True, embed: bool = True) -> DetectedFace:
+    def execute(self, image: np.ndarray, *, allow_low_quality: bool = False, embed: bool = True) -> DetectedFace:
         # Vektor faqat tanlangan yuz uchun (keyin) — boshqa yuzlarga ArcFace
         # ishlatilmaydi.
         faces = self._detector.detect(image, embed=False)
@@ -63,10 +64,14 @@ class ExtractFace:
                 {"faces_found": len(faces)},
             )
 
-        if check_quality:
+        try:
             # O'lchangan qiymatlar yuzga biriktiriladi: yuqoridagi qatlam
             # o'z, qattiqroq darvozasini qo'yishi uchun ularni ko'rishi kerak.
             face = replace(face, quality=self._quality.inspect(image, face.bbox))
+        except LowQualityFaceError:
+            if not allow_low_quality:
+                raise
+            face = replace(face, low_quality=True)
         return self.embed(image, face) if embed else face
 
     def embed(self, image: np.ndarray, face: DetectedFace) -> DetectedFace:
@@ -138,8 +143,8 @@ class EmbedFace:
     def __init__(self, extract: ExtractFace) -> None:
         self._extract = extract
 
-    def execute(self, image: np.ndarray) -> DetectedFace:
-        return self._extract.execute(image)
+    def execute(self, image: np.ndarray, allow_low_quality: bool = False) -> DetectedFace:
+        return self._extract.execute(image, allow_low_quality=allow_low_quality)
 
 
 class VerifyFrame:
