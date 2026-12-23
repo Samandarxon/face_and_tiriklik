@@ -37,6 +37,14 @@ class Container:
             min_face_size=settings.min_face_size,
             min_blur_score=settings.min_blur_score,
         )
+        # Tayyor portretlar (hujjat, reyestr) ko'pincha katta va silliq: xiralik
+        # ArcFace kirish o'lchamida (112 px) o'lchanadi. Kamera yo'llari (liveness)
+        # avvalgi qattiq o'lchovda qoladi.
+        self._photo_quality = LaplacianQualityInspector(
+            min_face_size=settings.min_face_size,
+            min_blur_score=settings.min_blur_score,
+            blur_side=112,
+        )
         self._detector = InsightFaceDetector(
             model_name=settings.insightface_model,
             model_root=settings.insightface_root,
@@ -90,7 +98,7 @@ class Container:
             unavailable_reason=self._liveness_error,
         )
 
-        self.embed_face = EmbedFace(extract)
+        self.embed_face = EmbedFace(ExtractFace(detector=self._detector, quality=self._photo_quality))
         self.verify_frame = VerifyFrame(extract, liveness, self._parallel)
         # Kiosk/login: kamera oldida bir nechta odam bo'lsa ham kameraga ENG
         # YAQIN (kadrdagi eng katta) yuz olinadi (STREAM_DOMINANT_FACE_RATIO).

@@ -182,6 +182,8 @@ Bundan tashqari, liveness'dan **oldin** sifat filtri ishlaydi
 (`MIN_FACE_SIZE`, `MIN_BLUR_SCORE`): juda kichik yoki xira yuzlarda
 anti-spoofing modeli ishonchsiz bo'lgani uchun, bunday kadrlar
 "noaniq" deb o'tkazilmaydi, balki `422 low_quality_face` bilan rad etiladi.
+Tayyor rasmdan yozishda (`register`, liveness'siz) xiralik yuzni 112 px ga
+kichraytirib o'lchanadi — katta, silliq hujjat portretlari xira deb topilmaydi.
 
 > ### Aniqlik haqida — halol baho
 >

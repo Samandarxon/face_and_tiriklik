@@ -64,9 +64,13 @@ class LaplacianQualityInspector:
     shuning uchun uni ochiq rad etamiz.
     """
 
-    def __init__(self, min_face_size: int, min_blur_score: float) -> None:
+    def __init__(self, min_face_size: int, min_blur_score: float, blur_side: int = 0) -> None:
+        """`blur_side` > 0 — kattaroq yuz xiralikni o'lchashdan oldin shu o'lchamga
+        kichraytiriladi. Laplasian piksel miqyosida o'lchaydi: bir xil aniqlikdagi
+        yuz 550 px da 110 px dagidan ~10 baravar past ball oladi."""
         self._min_face_size = min_face_size
         self._min_blur_score = min_blur_score
+        self._blur_side = blur_side
 
     def inspect(self, image: np.ndarray, bbox: BoundingBox) -> "FaceQuality":
         """Tekshiradi VA o'lchangan qiymatlarni qaytaradi.
@@ -91,8 +95,7 @@ class LaplacianQualityInspector:
             )
         return FaceQuality(face_size=bbox.min_side, blur_score=round(sharpness, 2))
 
-    @staticmethod
-    def _blur_score(image: np.ndarray, bbox: BoundingBox) -> float:
+    def _blur_score(self, image: np.ndarray, bbox: BoundingBox) -> float:
         """Laplasian dispersiyasi: qiymat qanchalik past bo'lsa, rasm shunchalik xira."""
         h, w = image.shape[:2]
         x1, y1 = max(0, bbox.x1), max(0, bbox.y1)
@@ -101,4 +104,7 @@ class LaplacianQualityInspector:
             return 0.0
 
         gray = cv2.cvtColor(image[y1:y2, x1:x2], cv2.COLOR_BGR2GRAY)
+        scale = self._blur_side / min(gray.shape)
+        if 0 < scale < 1:
+            gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
         return float(cv2.Laplacian(gray, cv2.CV_64F).var())
