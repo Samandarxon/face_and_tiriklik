@@ -72,6 +72,13 @@ def test_kichik_kop_yoki_yoq_bolsa_toliq_olchamga_qaytadi(fast_boxes):
     assert d._app.det_model.calls == [320, 640]
 
 
+@pytest.mark.parametrize("full, score", [(0.77, 0.77), (0.61, 0.66), (None, 0.66)])
+def test_tez_otishda_ball_past_bolsa_yaxshisi_olinadi(full, score):
+    d, _ = _detector({320: [BIG[:4] + [0.66]], 640: [BIG[:4] + [full]] if full else []})
+    assert d.detect(FRAME)[0].det_score == pytest.approx(score)
+    assert d._app.det_model.calls == [320, 640]
+
+
 def test_ochirilganda_faqat_toliq_olcham():
     d, _ = _detector({640: [BIG]}, fast=0)
     d.detect(FRAME)

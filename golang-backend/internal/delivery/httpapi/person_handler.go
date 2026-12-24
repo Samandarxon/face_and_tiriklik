@@ -283,6 +283,7 @@ func (h *PersonHandler) Search(c *gin.Context) {
 		"det_score": result.Face.DetScore,
 		// Rasm kichik yoki xira: ballar odatdagidan ishonchsizroq.
 		"low_quality": result.Face.LowQuality,
+		"face_size":   result.Face.BBox.MinSide(),
 		"note":        "Bu nomzodlar ro'yxati, qaror emas. Yakuniy tasdiqni odam beradi.",
 	})
 }

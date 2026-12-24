@@ -105,6 +105,11 @@ def _tune_cpu_threads(
         )
 
 
+# Tez o'tish balli shundan past bo'lsa to'liq o'lchamda qayta tekshiriladi
+# (Go servisdagi ENROLL_DET_SCORE bilan bir xil).
+FAST_MIN_SCORE = 0.70
+
+
 def _is_face_dominant(box, shape, ratio: float) -> bool:
     """Yuzning qisqa tomoni kadrning qisqa tomonidan kamida `ratio` ulushmi."""
     face_side = min(float(box[2] - box[0]), float(box[3] - box[1]))
@@ -210,7 +215,12 @@ class InsightFaceDetector:
         if 0 < fast < self._det_size:
             bboxes, kpss = det.detect(image, input_size=(fast, fast))
             if len(bboxes) == 1 and _is_face_dominant(bboxes[0], image.shape, self._fast_min_face_ratio):
-                return bboxes, kpss
+                if bboxes[0][4] >= FAST_MIN_SCORE:
+                    return bboxes, kpss
+                # Kadrni to'ldirgan tiniq portretga 320 da ball past chiqadi
+                # (0.66-0.68; 640 da 0.73-0.77). Ikkalasidan yaxshisi olinadi.
+                full = det.detect(image, input_size=(self._det_size, self._det_size))
+                return full if len(full[0]) > 1 or (len(full[0]) == 1 and full[0][0][4] > bboxes[0][4]) else (bboxes, kpss)
         return det.detect(image, input_size=(self._det_size, self._det_size))
 
     def detect(self, image: np.ndarray, embed: bool = True) -> List[DetectedFace]:
